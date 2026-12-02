@@ -51,7 +51,7 @@ func run(ctx context.Context) error {
 		Propagator:     runtime.Propagator(),
 	})
 	if err != nil {
-		return errors.Join(err, runtime.Shutdown(context.Background()))
+		return errors.Join(err, runtime.Shutdown(context.WithoutCancel(ctx)))
 	}
 
 	server := &http.Server{
@@ -71,7 +71,7 @@ func run(ctx context.Context) error {
 
 	listenErr := server.ListenAndServe()
 	if !errors.Is(listenErr, http.ErrServerClosed) {
-		return errors.Join(listenErr, runtime.Shutdown(context.Background()))
+		return errors.Join(listenErr, runtime.Shutdown(context.WithoutCancel(ctx)))
 	}
 	return <-shutdown
 }

@@ -42,7 +42,7 @@ func TestHandlerRecordsOnlyBoundedServerAttributes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	request := httptest.NewRequest("CUSTOM-secret", "https://attacker.example/users/secret-id?token=secret", nil)
+	request := httptest.NewRequestWithContext(context.Background(), "CUSTOM-secret", "https://attacker.example/users/secret-id?token=secret", nil)
 	request.Header.Set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
 	response := httptest.NewRecorder()
 
@@ -84,7 +84,7 @@ func TestHandlerRecordsActiveRequestsAndPayloadSizes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader("request"))
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/rpc", strings.NewReader("request"))
 	response := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
@@ -128,7 +128,7 @@ func TestHandlerRecordsZeroLengthRequestBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/rpc", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/rpc", nil))
 
 	requestSizes := collectInt64Metric(t, harness, "http.server.request.body.size")
 	if len(requestSizes) != 1 || requestSizes[0] != 0 {
@@ -204,7 +204,7 @@ func TestTransportDoesNotRecordTransportErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTransport() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "https://api.example/private", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "https://api.example/private", nil)
 	response, roundTripErr := transport.RoundTrip(request)
 	if response != nil {
 		_ = response.Body.Close()
@@ -284,7 +284,7 @@ func TestHandlerValidatesInputAndPreservesPanics(t *testing.T) {
 			t.Fatalf("panic duration = %f, want elapsed handler time", duration)
 		}
 	}()
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 }
 
 func TestHandlerAcceptsMaximumRouteTemplate(t *testing.T) {
@@ -298,7 +298,7 @@ func TestHandlerAcceptsMaximumRouteTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler(maximum route) error = %v", err)
 	}
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 }
 
 func TestHandlerAndTransportUseNoopDefaults(t *testing.T) {
@@ -310,7 +310,7 @@ func TestHandlerAndTransportUseNoopDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	transport, err := NewTransport(roundTripperFunc(func(request *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: http.StatusNoContent,
@@ -322,7 +322,7 @@ func TestHandlerAndTransportUseNoopDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTransport() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "https://example.test/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "https://example.test/", nil)
 	response, err := transport.RoundTrip(request)
 	if err != nil {
 		t.Fatalf("RoundTrip() error = %v", err)
@@ -350,7 +350,7 @@ func TestHandlerMarksServerFailures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	if span := harness.Spans()[0]; span.Status.Code != codes.Error {
 		t.Fatalf("span status = %v, want error", span.Status.Code)
 	}
@@ -425,7 +425,7 @@ func TestHandlerCanExplicitlyTrustInboundBaggage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header.Set("baggage", "tenant.tier=gold,user.id=secret")
 	handler.ServeHTTP(httptest.NewRecorder(), request)
 	if tier != "gold" {
@@ -455,7 +455,7 @@ func TestHandlerRequiresPerRequestTrustedInboundProof(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header.Set("baggage", "tenant.tier=gold")
 	handler.ServeHTTP(httptest.NewRecorder(), request)
 	if tier != "" {
@@ -485,7 +485,7 @@ func TestHandlerFailsClosedWhenTrustedInboundProofPanics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header.Set("baggage", "tenant.tier=gold")
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -524,7 +524,7 @@ func TestTrustedHandlerFallsBackToStandardExtractor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
 	}
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 }
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)

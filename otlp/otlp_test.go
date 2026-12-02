@@ -200,7 +200,7 @@ func TestTLSConfigUsesOnlyExplicitCustomCA(t *testing.T) {
 	if !wantRoots.AppendCertsFromPEM(certificatePEM) {
 		t.Fatal("parse generated CA certificate")
 	}
-	if err != nil || config.RootCAs == nil || !config.RootCAs.Equal(wantRoots) {
+	if err != nil || config == nil || config.RootCAs == nil || !config.RootCAs.Equal(wantRoots) {
 		t.Fatalf("custom CA roots = %#v, %v, want only supplied certificate", config, err)
 	}
 }

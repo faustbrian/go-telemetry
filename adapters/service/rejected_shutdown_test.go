@@ -203,7 +203,10 @@ func TestRetainedStopAdoptsCompletedBorrowedShutdown(t *testing.T) {
 	if err := adapter.Component().Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	owned, _ := adapter.Runtime()
+	owned, ok := adapter.Runtime()
+	if !ok || owned == nil {
+		t.Fatal("started adapter has no runtime")
+	}
 	if err := owned.Shutdown(context.Background()); err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,7 @@
 package nethttp
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"strings"
@@ -28,7 +29,7 @@ func TestTransportComposesWithStandardRoundTripper(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTransport() error = %v", err)
 	}
-	request, _ := http.NewRequest(http.MethodGet, "https://vendor.example/secret", nil)
+	request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://vendor.example/secret", nil)
 	response, err := transport.RoundTrip(request)
 	if err != nil {
 		t.Fatalf("RoundTrip() error = %v", err)
