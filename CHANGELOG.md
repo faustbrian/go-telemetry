@@ -5,6 +5,12 @@ based on Keep a Changelog, and releases follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- List the `Other` operation and outcome explicitly in the cache
+  instrumentation normalizers for the Golib lint floor. Recorded attributes
+  are unchanged.
+
 ## [4.3.1] - 2026-11-15
 
 ### Security

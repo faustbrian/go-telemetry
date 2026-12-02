@@ -1,6 +1,7 @@
 package nethttp
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -29,7 +30,7 @@ func BenchmarkTransport(b *testing.B) {
 			if err != nil {
 				b.Fatalf("NewTransport() error = %v", err)
 			}
-			request, err := http.NewRequest(http.MethodGet, "https://example.test/resource", nil)
+			request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://example.test/resource", nil)
 			if err != nil {
 				b.Fatalf("NewRequest() error = %v", err)
 			}

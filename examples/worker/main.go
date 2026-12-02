@@ -38,7 +38,7 @@ func run(ctx context.Context) error {
 	}
 	counter, err := runtime.Meter("example-worker").Int64Counter("worker.jobs.processed")
 	if err != nil {
-		return errors.Join(err, runtime.Shutdown(context.Background()))
+		return errors.Join(err, runtime.Shutdown(context.WithoutCancel(ctx)))
 	}
 
 	ticker := time.NewTicker(time.Second)
@@ -46,7 +46,7 @@ func run(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
-			shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
 			return runtime.Shutdown(shutdownCtx)
 		case <-ticker.C:

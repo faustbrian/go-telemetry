@@ -213,7 +213,7 @@ func exportMetricHTTPFixture(ctx context.Context, config Config, data *metricdat
 		return err
 	}
 	exportErr := exporter.Export(ctx, data)
-	cleanup, cancel := context.WithTimeout(context.Background(), time.Second)
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 	defer cancel()
 	return errors.Join(exportErr, exporter.Shutdown(cleanup))
 }

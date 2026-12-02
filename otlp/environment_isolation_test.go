@@ -156,7 +156,7 @@ func exportHistogram(t *testing.T, config Config) {
 
 func TestGRPCExportersIgnoreTheOTLPEnvironment(t *testing.T) {
 	hostileOTLPEnvironment(t, "http://127.0.0.1:9")
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("Listen() error = %v", err)
 	}

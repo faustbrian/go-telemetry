@@ -138,16 +138,16 @@ func normalizeOperation(operation Operation) Operation {
 	switch operation {
 	case OperationGet, OperationSet, OperationDelete, OperationLoad:
 		return operation
-	default:
-		return OperationOther
+	case OperationOther:
 	}
+	return OperationOther
 }
 
 func normalizeOutcome(outcome Outcome) Outcome {
 	switch outcome {
 	case OutcomeSuccess, OutcomeHit, OutcomeMiss, OutcomeStale, OutcomeError:
 		return outcome
-	default:
-		return OutcomeOther
+	case OutcomeOther:
 	}
+	return OutcomeOther
 }

@@ -32,7 +32,7 @@ func (c *adoptionMetricCollector) Export(ctx context.Context, request *collector
 
 func metricGRPCCollector(t *testing.T, export func(context.Context, *collectormetric.ExportMetricsServiceRequest) error) string {
 	t.Helper()
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
