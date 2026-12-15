@@ -299,7 +299,7 @@ func TestApplyEnvironmentRejectsInvalidValuesWithoutChangingConfig(t *testing.T)
 		values["OTEL_SDK_DISABLED"] = "true"
 		values["OTEL_SERVICE_NAME"] = "changed"
 		err := telemetry.ApplyEnvironment(&config, environment(values))
-		if !errors.Is(err, telemetry.ErrInvalidEnvironment) {
+		if err == nil || !errors.Is(err, telemetry.ErrInvalidEnvironment) {
 			t.Fatalf("%s: error = %v; want ErrInvalidEnvironment", name, err)
 		}
 		if !strings.Contains(err.Error(), "OTEL_") || strings.Contains(err.Error(), secret) {
