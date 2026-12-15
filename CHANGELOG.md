@@ -5,6 +5,11 @@ based on Keep a Changelog, and releases follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Security
+
+- Require `golang.org/x/net` v0.64.0 to address GO-2026-7051, which affects
+  v0.63.0.
+
 ### Added
 
 - Add `ApplyEnvironment`, which reads `OTEL_SDK_DISABLED`,
