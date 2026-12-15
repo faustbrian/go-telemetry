@@ -16,7 +16,6 @@ import (
 	"time"
 
 	telemetry "github.com/faustbrian/go-telemetry/v4"
-	"github.com/faustbrian/go-telemetry/v4/examples/internal/exampleconfig"
 	"github.com/faustbrian/go-telemetry/v4/instrumentation/nethttp"
 )
 
@@ -78,7 +77,7 @@ func run(ctx context.Context) error {
 
 func applyEnvironment(config *telemetry.Config) error {
 	config.Environment = environment("DEPLOYMENT_ENVIRONMENT", "local")
-	return exampleconfig.ApplyEnvironment(config)
+	return telemetry.ApplyEnvironment(config, os.Getenv)
 }
 
 func environment(key, fallback string) string {

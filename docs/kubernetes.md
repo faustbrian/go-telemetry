@@ -16,18 +16,19 @@ than the Collector.
 
 ## Application configuration
 
-The library does not read environment variables. Map deployment values into
-`Config` explicitly:
+`Init` reads no environment variables. Call `telemetry.ApplyEnvironment` to
+map the standard `OTEL_*` variables into `Config`, then apply code-level
+values that must win:
 
 ```go
 config := telemetry.DefaultConfig("orders", buildVersion)
-config.Environment = "production"
-config.Service.Namespace = "commerce"
-config.Service.Instance = os.Getenv("POD_NAME")
 config.Traces.Enabled = true
 config.Metrics.Enabled = true
-config.Traces.Exporter.Endpoint = os.Getenv("OTEL_COLLECTOR_ENDPOINT")
-config.Metrics.Exporter.Endpoint = os.Getenv("OTEL_COLLECTOR_ENDPOINT")
+if err := telemetry.ApplyEnvironment(&config, os.Getenv); err != nil {
+	return err
+}
+config.Environment = "production"
+config.Service.Namespace = "commerce"
 ```
 
 Use the downward API for a stable pod instance identifier. Do not add pod UID,
@@ -54,11 +55,13 @@ spec:
         - name: orders
           image: example/orders:1.2.3
           env:
-            - name: OTEL_COLLECTOR_ENDPOINT
-              value: otel-collector.observability.svc:4317
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc:4317
             - name: POD_NAME
               valueFrom:
                 fieldRef: {fieldPath: metadata.name}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.instance.id=$(POD_NAME)
           ports:
             - {name: http, containerPort: 8080}
           resources:
@@ -72,8 +75,9 @@ a deadline shorter than Kubernetes' remaining grace period.
 
 ## TLS and credentials
 
-For a same-cluster plaintext endpoint, set `TLS.Insecure = true` only when
-network policy and workload identity protect the path. Otherwise mount a CA
+For a same-cluster plaintext endpoint, set `TLS.Insecure = true`, or use an
+`http://` endpoint with `ApplyEnvironment`, only when network policy and
+workload identity protect the path. Otherwise mount a CA
 and optional client certificate from a Secret, set `TLS.Insecure = false`, and
 set `CAFile`, `CertificateFile`, `PrivateKeyFile`, and `ServerName`. Plaintext
 mode rejects TLS-only fields so credentials cannot be silently ignored. When

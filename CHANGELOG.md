@@ -5,6 +5,23 @@ based on Keep a Changelog, and releases follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Security
+
+- Require `golang.org/x/net` v0.64.0 to address GO-2026-7051, which affects
+  v0.63.0.
+
+### Added
+
+- Add `ApplyEnvironment`, which reads `OTEL_SDK_DISABLED`,
+  `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` and the generic and
+  per-signal `OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS`
+  variables into `Config` through an injected `getenv`, and
+  `ErrInvalidEnvironment` for its failures. Header names and values are
+  validated after percent-decoding, and a protocol variable without an
+  endpoint selects the specification default endpoint. It replaces the
+  examples' internal `exampleconfig` helper; `Init` still reads no
+  environment.
+
 ### Changed
 
 - List the `Other` operation and outcome explicitly in the cache

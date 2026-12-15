@@ -2,6 +2,8 @@ package telemetry
 
 import (
 	"context"
+	"errors"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -31,5 +33,31 @@ func FuzzConfiguration(f *testing.F) {
 		config.Traces.Sampler.Ratio = ratio
 		config.ShutdownTimeout = time.Duration(timeoutNanos)
 		_ = config.Validate()
+	})
+}
+
+func FuzzApplyEnvironment(f *testing.F) {
+	f.Add("team=payments,service.name=orders", "authorization=Bearer%20token", "https://collector.example:4318/prefix", "http/protobuf")
+	f.Add("=x,,a=%zz", "a=b,a=c", "http://collector.example:4317/path", "grpc")
+	f.Add("telemetry.sdk.name=x", "", "ftp://user:pass@host?q#f", "json")
+	f.Fuzz(func(t *testing.T, resource, headers, endpoint, protocol string) {
+		config := DefaultConfig("fuzz-service", "1.0.0")
+		before := DefaultConfig("fuzz-service", "1.0.0")
+		values := map[string]string{
+			envResourceAttributes: resource,
+			envExporterHeaders:    headers,
+			envExporterEndpoint:   endpoint,
+			envExporterProtocol:   protocol,
+		}
+		err := ApplyEnvironment(&config, func(name string) string { return values[name] })
+		if err == nil {
+			return
+		}
+		if !errors.Is(err, ErrInvalidEnvironment) {
+			t.Fatalf("error %v does not wrap ErrInvalidEnvironment", err)
+		}
+		if !reflect.DeepEqual(config, before) {
+			t.Fatal("failed ApplyEnvironment changed config")
+		}
 	})
 }
