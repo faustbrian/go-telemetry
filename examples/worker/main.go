@@ -8,12 +8,12 @@ import (
 	"context"
 	"errors"
 	"log"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	telemetry "github.com/faustbrian/go-telemetry/v4"
-	"github.com/faustbrian/go-telemetry/v4/examples/internal/exampleconfig"
 )
 
 func main() {
@@ -28,7 +28,7 @@ func run(ctx context.Context) error {
 	config := telemetry.DefaultConfig("example-worker", "dev")
 	config.Traces.Enabled = true
 	config.Metrics.Enabled = true
-	if err := exampleconfig.ApplyEnvironment(&config); err != nil {
+	if err := telemetry.ApplyEnvironment(&config, os.Getenv); err != nil {
 		return err
 	}
 	config.Environment = "local"

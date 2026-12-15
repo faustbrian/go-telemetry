@@ -57,6 +57,11 @@ operations:
         budget: 10000x
         timeout: 20m
       - type: go-test
+        packages: [.]
+        fuzz: '^FuzzApplyEnvironment$'
+        budget: 10000x
+        timeout: 20m
+      - type: go-test
         packages: [./propagation]
         fuzz: '^FuzzPropagationHeaders$'
         budget: 10000x

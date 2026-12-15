@@ -88,6 +88,24 @@ owned by the runtime, and joins provider and exporter failures. As with the
 standard OpenTelemetry interfaces, a custom exporter must cooperate with
 context cancellation for that deadline to bound its call.
 
+To take collector settings from the standard `OTEL_*` variables instead, apply
+them before `Init` with one call:
+
+```go
+config := telemetry.DefaultConfig("orders", "2.0.0")
+config.Traces.Enabled = true
+config.Metrics.Enabled = true
+if err := telemetry.ApplyEnvironment(&config, os.Getenv); err != nil {
+	log.Fatal(err)
+}
+```
+
+`ApplyEnvironment` reads `OTEL_SDK_DISABLED`, `OTEL_SERVICE_NAME`,
+`OTEL_RESOURCE_ATTRIBUTES`, and the generic and per-signal
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS` variables. It never
+enables a signal, changes `config` only when every variable is valid, and
+never echoes a value in its errors. `Init` itself still reads no environment.
+
 ## Security defaults
 
 | Setting | Default |

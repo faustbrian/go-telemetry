@@ -5,6 +5,15 @@ based on Keep a Changelog, and releases follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Add `ApplyEnvironment`, which reads `OTEL_SDK_DISABLED`,
+  `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` and the generic and
+  per-signal `OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS`
+  variables into `Config` through an injected `getenv`, and
+  `ErrInvalidEnvironment` for its failures. It replaces the examples'
+  internal `exampleconfig` helper; `Init` still reads no environment.
+
 ### Changed
 
 - List the `Other` operation and outcome explicitly in the cache

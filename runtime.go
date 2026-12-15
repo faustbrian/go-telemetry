@@ -105,7 +105,8 @@ type Runtime struct {
 
 // Init validates config, constructs resource/propagation and enabled providers,
 // then optionally registers globals. Nil options are ignored. Init does not
-// read environment variables, and every OTLP exporter setting comes from
+// read environment variables (call ApplyEnvironment first to use OTEL_*
+// settings), and every OTLP exporter setting comes from
 // Config: the SDK still parses OTEL_EXPORTER_OTLP_* but each value is replaced
 // by an explicit option. Proxy environment variables apply only when no
 // ExporterConfig.HTTPClient is supplied. After Config validates, Init replaces the process-wide

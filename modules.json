@@ -34,18 +34,6 @@
         },
         {
           "module_directory": ".",
-          "directory": "examples/internal/exampleconfig",
-          "name": "exampleconfig",
-          "import_path": "github.com/faustbrian/go-telemetry/v4/examples/internal/exampleconfig",
-          "kind": "example",
-          "production": false,
-          "executable": true,
-          "coverage_required": false,
-          "build_required": true,
-          "build_tags": []
-        },
-        {
-          "module_directory": ".",
           "directory": "examples/service",
           "name": "main",
           "import_path": "github.com/faustbrian/go-telemetry/v4/examples/service",
