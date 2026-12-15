@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"golang.org/x/net/http/httpguts"
 )
 
 // ErrInvalidEnvironment reports an OTEL_* variable that ApplyEnvironment cannot
@@ -33,6 +34,13 @@ const (
 // maxEnvironmentListBytes bounds one key=value list variable before parsing.
 const maxEnvironmentListBytes = 64 << 10
 
+// defaultEnvironmentEndpoints are the specification defaults applied when an
+// OTLP protocol variable is set without an endpoint variable.
+var defaultEnvironmentEndpoints = map[Protocol]string{
+	ProtocolGRPC:         "http://localhost:4317",
+	ProtocolHTTPProtobuf: "http://localhost:4318",
+}
+
 type signalEnvironment struct {
 	endpoint string
 	protocol string
@@ -52,8 +60,10 @@ var (
 )
 
 // ApplyEnvironment reads the standard OpenTelemetry environment variables
-// through getenv, usually os.Getenv, and writes them into config. An unset or
-// empty variable leaves its fields unchanged, and set variables replace them:
+// through getenv, usually os.Getenv, and writes them into config. An unset,
+// empty or blank variable leaves its fields unchanged, and set variables
+// replace them, so call ApplyEnvironment before applying code-level overrides
+// that must win:
 //
 //   - OTEL_SDK_DISABLED set to "true" in any case disables traces and metrics;
 //     any other value is read as false, as the specification requires. The
@@ -61,7 +71,7 @@ var (
 //   - OTEL_SERVICE_NAME sets Service.Name and wins over service.name in
 //     OTEL_RESOURCE_ATTRIBUTES.
 //   - OTEL_RESOURCE_ATTRIBUTES is a comma-separated key=value list with
-//     percent-encoded values. service.name, service.version,
+//     percent-encoded keys and values. service.name, service.version,
 //     service.namespace, service.instance.id and deployment.environment.name
 //     set the matching Service or Environment field; telemetry.sdk.* keys are
 //     rejected; other keys are added to Resource.
@@ -72,10 +82,16 @@ var (
 //     OTEL_EXPORTER_OTLP_METRICS_ENDPOINT replace it for one signal and their
 //     path is used as given.
 //   - OTEL_EXPORTER_OTLP_PROTOCOL is grpc or http/protobuf; the _TRACES_ and
-//     _METRICS_ variants replace it for one signal.
+//     _METRICS_ variants replace it for one signal. A protocol set without
+//     any endpoint variable selects the specification default endpoint,
+//     http://localhost:4317 for grpc and http://localhost:4318 for
+//     http/protobuf, in plaintext. Without either variable the exporter keeps
+//     its configured protocol, grpc in DefaultConfig.
 //   - OTEL_EXPORTER_OTLP_HEADERS is a comma-separated key=value list with
-//     percent-encoded values, merged into each exporter's Headers. The
-//     _TRACES_ and _METRICS_ variants replace it for one signal.
+//     percent-encoded keys and values, merged into each exporter's Headers.
+//     Decoded names must be HTTP tokens and values must not contain CR, LF or
+//     other control bytes. The _TRACES_ and _METRICS_ variants replace it for
+//     one signal.
 //
 // Config is changed only when every variable is valid, so a failed call
 // leaves it as it was. Errors wrap ErrInvalidEnvironment and name the
@@ -147,12 +163,12 @@ func applyResourceEnvironment(config *Config, getenv func(string) string) error 
 }
 
 func applySignalEnvironment(exporter *ExporterConfig, signal signalEnvironment, getenv func(string) string) error {
-	protocolName, protocolValue := envExporterProtocol, getenv(envExporterProtocol)
-	if value := getenv(signal.protocol); value != "" {
+	protocolName, protocolValue := envExporterProtocol, strings.TrimSpace(getenv(envExporterProtocol))
+	if value := strings.TrimSpace(getenv(signal.protocol)); value != "" {
 		protocolName, protocolValue = signal.protocol, value
 	}
 	protocol := exporter.Protocol
-	if protocolValue = strings.TrimSpace(protocolValue); protocolValue != "" {
+	if protocolValue != "" {
 		switch Protocol(protocolValue) {
 		case ProtocolGRPC, ProtocolHTTPProtobuf:
 			protocol = Protocol(protocolValue)
@@ -162,19 +178,30 @@ func applySignalEnvironment(exporter *ExporterConfig, signal signalEnvironment, 
 	}
 
 	headersName, headersValue := envExporterHeaders, getenv(envExporterHeaders)
-	if value := getenv(signal.headers); value != "" {
+	if value := getenv(signal.headers); strings.TrimSpace(value) != "" {
 		headersName, headersValue = signal.headers, value
 	}
 	headers, err := parseEnvironmentList(headersName, headersValue)
 	if err != nil {
 		return err
 	}
+	for key, value := range headers {
+		if !httpguts.ValidHeaderFieldName(key) || !httpguts.ValidHeaderFieldValue(value) {
+			return fmt.Errorf("%w: %s has an invalid header name or value", ErrInvalidEnvironment, headersName)
+		}
+	}
 
-	endpointName, endpointValue, signalSpecific := envExporterEndpoint, getenv(envExporterEndpoint), false
-	if value := getenv(signal.endpoint); value != "" {
+	endpointName, endpointValue, signalSpecific := envExporterEndpoint, strings.TrimSpace(getenv(envExporterEndpoint)), false
+	if value := strings.TrimSpace(getenv(signal.endpoint)); value != "" {
 		endpointName, endpointValue, signalSpecific = signal.endpoint, value, true
 	}
-	endpoint, err := parseEnvironmentEndpoint(endpointName, strings.TrimSpace(endpointValue))
+	if endpointValue == "" && protocolValue != "" {
+		// The specification's default endpoint follows the protocol, so a
+		// protocol chosen without an endpoint must not keep the other
+		// protocol's port.
+		endpointValue = defaultEnvironmentEndpoints[protocol]
+	}
+	endpoint, err := parseEnvironmentEndpoint(endpointName, endpointValue)
 	if err != nil {
 		return err
 	}
@@ -222,7 +249,7 @@ func parseEnvironmentEndpoint(name, value string) (*url.URL, error) {
 
 // parseEnvironmentList reads the W3C Baggage-style key=value list used by
 // OTEL_RESOURCE_ATTRIBUTES and the OTLP header variables. Values are
-// percent-decoded; keys are trimmed but not decoded.
+// percent-decoded; keys are trimmed and then percent-decoded.
 func parseEnvironmentList(name, value string) (map[string]string, error) {
 	if strings.TrimSpace(value) == "" {
 		return nil, nil
@@ -235,8 +262,11 @@ func parseEnvironmentList(name, value string) (map[string]string, error) {
 		if strings.TrimSpace(member) == "" {
 			continue
 		}
-		key, encoded, found := strings.Cut(member, "=")
-		key = strings.TrimSpace(key)
+		encodedKey, encoded, found := strings.Cut(member, "=")
+		key, err := url.PathUnescape(strings.TrimSpace(encodedKey))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s has an invalid percent-encoded key", ErrInvalidEnvironment, name)
+		}
 		if !found || key == "" {
 			return nil, fmt.Errorf("%w: %s must be a comma-separated key=value list", ErrInvalidEnvironment, name)
 		}

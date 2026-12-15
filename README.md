@@ -102,9 +102,13 @@ if err := telemetry.ApplyEnvironment(&config, os.Getenv); err != nil {
 
 `ApplyEnvironment` reads `OTEL_SDK_DISABLED`, `OTEL_SERVICE_NAME`,
 `OTEL_RESOURCE_ATTRIBUTES`, and the generic and per-signal
-`OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS` variables. It never
-enables a signal, changes `config` only when every variable is valid, and
-never echoes a value in its errors. `Init` itself still reads no environment.
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS` variables. Set
+variables replace configured values, so apply code-level overrides after the
+call. A protocol variable without an endpoint selects the specification
+default, `http://localhost:4317` for grpc or `http://localhost:4318` for
+http/protobuf. It never enables a signal, changes `config` only when every
+variable is valid, and never echoes a value in its errors. `Init` itself still
+reads no environment.
 
 ## Security defaults
 

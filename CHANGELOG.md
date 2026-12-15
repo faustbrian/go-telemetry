@@ -11,8 +11,11 @@ based on Keep a Changelog, and releases follow Semantic Versioning.
   `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` and the generic and
   per-signal `OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL` and `_HEADERS`
   variables into `Config` through an injected `getenv`, and
-  `ErrInvalidEnvironment` for its failures. It replaces the examples'
-  internal `exampleconfig` helper; `Init` still reads no environment.
+  `ErrInvalidEnvironment` for its failures. Header names and values are
+  validated after percent-decoding, and a protocol variable without an
+  endpoint selects the specification default endpoint. It replaces the
+  examples' internal `exampleconfig` helper; `Init` still reads no
+  environment.
 
 ### Changed
 

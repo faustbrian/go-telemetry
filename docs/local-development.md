@@ -65,7 +65,9 @@ For `http/protobuf`, a path in the generic endpoint is treated as a prefix for
 `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` are used as given. `http` selects
 plaintext and `https` TLS. `OTEL_EXPORTER_OTLP_HEADERS`,
 `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_SERVICE_NAME` and `OTEL_SDK_DISABLED` are
-read as well. Malformed URLs, credentials, queries, fragments, unsupported
+read as well. Setting only `OTEL_EXPORTER_OTLP_PROTOCOL` selects that
+protocol's default endpoint, `http://localhost:4318` for `http/protobuf`.
+Malformed URLs, credentials, queries, fragments, unsupported
 protocols, paths on gRPC endpoints and malformed key=value lists are rejected
 instead of silently changing their meaning, and the configuration is left
 unchanged.

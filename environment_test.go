@@ -176,8 +176,64 @@ func TestApplyEnvironmentSignalSpecificSettingsWin(t *testing.T) {
 	if config.Traces.Exporter.Protocol != telemetry.ProtocolHTTPProtobuf || config.Metrics.Exporter.Protocol != telemetry.ProtocolGRPC {
 		t.Fatalf("protocols = %q/%q", config.Traces.Exporter.Protocol, config.Metrics.Exporter.Protocol)
 	}
-	if config.Traces.Exporter.Endpoint != "localhost:4317" {
-		t.Fatalf("endpoint changed without an endpoint variable: %q", config.Traces.Exporter.Endpoint)
+}
+
+func TestApplyEnvironmentProtocolWithoutEndpointUsesSpecificationDefault(t *testing.T) {
+	t.Parallel()
+
+	config := applyEnvironment(t, map[string]string{"OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf"})
+	if exporter := config.Traces.Exporter; exporter.Protocol != telemetry.ProtocolHTTPProtobuf ||
+		exporter.Endpoint != "localhost:4318" || exporter.URLPath != "/v1/traces" || !exporter.TLS.Insecure {
+		t.Fatalf("traces exporter = %#v, want http://localhost:4318/v1/traces", exporter)
+	}
+	if exporter := config.Metrics.Exporter; exporter.Endpoint != "localhost:4318" || exporter.URLPath != "/v1/metrics" {
+		t.Fatalf("metrics exporter = %#v, want http://localhost:4318/v1/metrics", exporter)
+	}
+
+	base := telemetry.DefaultConfig("example", "1.0.0")
+	base.Traces.Exporter.Protocol = telemetry.ProtocolHTTPProtobuf
+	base.Traces.Exporter.Endpoint = "collector.example:4318"
+	base.Traces.Exporter.URLPath = "/v1/traces"
+	if err := telemetry.ApplyEnvironment(&base, environment(map[string]string{"OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc"})); err != nil {
+		t.Fatal(err)
+	}
+	if exporter := base.Traces.Exporter; exporter.Protocol != telemetry.ProtocolGRPC || exporter.Endpoint != "localhost:4317" ||
+		exporter.URLPath != "" || !exporter.TLS.Insecure {
+		t.Fatalf("traces exporter = %#v, want grpc http://localhost:4317", exporter)
+	}
+
+	kept := applyEnvironment(t, map[string]string{"OTEL_SERVICE_NAME": "orders"})
+	if exporter := kept.Traces.Exporter; exporter.Protocol != telemetry.ProtocolGRPC || exporter.Endpoint != "localhost:4317" || exporter.TLS.Insecure {
+		t.Fatalf("exporter changed without protocol or endpoint variables: %#v", exporter)
+	}
+}
+
+func TestApplyEnvironmentIgnoresBlankSignalVariables(t *testing.T) {
+	t.Parallel()
+
+	config := applyEnvironment(t, map[string]string{
+		"OTEL_EXPORTER_OTLP_ENDPOINT":        "https://collector.example:4318",
+		"OTEL_EXPORTER_OTLP_PROTOCOL":        "http/protobuf",
+		"OTEL_EXPORTER_OTLP_HEADERS":         "x-tenant=acme",
+		"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "   ",
+		"OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": " \t",
+		"OTEL_EXPORTER_OTLP_TRACES_HEADERS":  "  ",
+	})
+	if exporter := config.Traces.Exporter; exporter.Protocol != telemetry.ProtocolHTTPProtobuf ||
+		exporter.Endpoint != "collector.example:4318" || exporter.URLPath != "/v1/traces" || exporter.Headers["x-tenant"] != "acme" {
+		t.Fatalf("blank per-signal variables replaced the generic ones: %#v", exporter)
+	}
+}
+
+func TestApplyEnvironmentDecodesKeys(t *testing.T) {
+	t.Parallel()
+
+	config := applyEnvironment(t, map[string]string{
+		"OTEL_RESOURCE_ATTRIBUTES":   "team%2E9=payments",
+		"OTEL_EXPORTER_OTLP_HEADERS": "x%2D9=acme",
+	})
+	if config.Resource["team.9"] != "payments" || config.Traces.Exporter.Headers["x-9"] != "acme" {
+		t.Fatalf("resource = %v, headers = %v; want decoded keys", config.Resource, config.Traces.Exporter.Headers)
 	}
 }
 
@@ -228,6 +284,11 @@ func TestApplyEnvironmentRejectsInvalidValuesWithoutChangingConfig(t *testing.T)
 		"header without equals":   {"OTEL_EXPORTER_OTLP_HEADERS": "authorization " + secret},
 		"header without key":      {"OTEL_EXPORTER_OTLP_TRACES_HEADERS": "=" + secret},
 		"header bad encoding":     {"OTEL_EXPORTER_OTLP_HEADERS": "authorization=" + secret + "%zz"},
+		"header bad key encoding": {"OTEL_EXPORTER_OTLP_HEADERS": "auth%zz=" + secret},
+		"header value CRLF":       {"OTEL_EXPORTER_OTLP_HEADERS": "authorization=" + secret + "%0D%0AX-Injected:%201"},
+		"header value control":    {"OTEL_EXPORTER_OTLP_TRACES_HEADERS": "authorization=" + secret + "%00"},
+		"header name with space":  {"OTEL_EXPORTER_OTLP_HEADERS": "x%20tenant=" + secret},
+		"header name with colon":  {"OTEL_EXPORTER_OTLP_METRICS_HEADERS": "x%3A9=" + secret},
 		"duplicate header":        {"OTEL_EXPORTER_OTLP_HEADERS": "a=" + secret + ",a=other"},
 		"oversized header list":   {"OTEL_EXPORTER_OTLP_HEADERS": "a=" + strings.Repeat("x", 64<<10)},
 		"reserved resource key":   {"OTEL_RESOURCE_ATTRIBUTES": "telemetry.sdk.name=" + secret},
