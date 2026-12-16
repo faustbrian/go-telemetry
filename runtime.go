@@ -243,7 +243,7 @@ func (r *Runtime) cleanup(ctx context.Context) error {
 }
 
 func boundedCleanupContext(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	return context.WithTimeout(context.WithoutCancel(ctx), timeout) //glippy:ignore-line context/no-background -- bounded cleanup that must run after the caller is canceled
 }
 
 func otlpConfig(config ExporterConfig) telemetryotlp.Config {

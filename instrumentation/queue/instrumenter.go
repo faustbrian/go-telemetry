@@ -128,7 +128,7 @@ func WrapHandler[Message any](
 			instrumenter.jobs.Add(ctx, 1, metric.WithAttributes(resultAttributes...))
 			span.End()
 			if panicValue != nil {
-				panic(panicValue)
+				panic(panicValue) //glippy:ignore-line lifecycle/no-process-control -- re-raise the instrumented handler's own panic after ending its span, so the caller sees the original failure
 			}
 		}()
 		return handler(ctx, message)
