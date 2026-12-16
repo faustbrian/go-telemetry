@@ -20,10 +20,10 @@ import (
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM) //glippy:ignore-line context/no-background -- example main: the process entrypoint owns the root context
 	defer stop()
 	if err := run(ctx); err != nil {
-		log.Fatal(err)
+		log.Fatal(err) //glippy:ignore-line lifecycle/no-process-control -- example main: the process entrypoint fails fast
 	}
 }
 
@@ -50,7 +50,7 @@ func run(ctx context.Context) error {
 		Propagator:     runtime.Propagator(),
 	})
 	if err != nil {
-		return errors.Join(err, runtime.Shutdown(context.WithoutCancel(ctx)))
+		return errors.Join(err, runtime.Shutdown(context.WithoutCancel(ctx))) //glippy:ignore-line context/no-background -- example shutdown after its run context is canceled, bounded where it waits
 	}
 
 	server := &http.Server{
@@ -63,14 +63,14 @@ func run(ctx context.Context) error {
 	shutdown := make(chan error, 1)
 	go func() {
 		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second) //glippy:ignore-line context/no-background -- example shutdown after its run context is canceled, bounded where it waits
 		defer cancel()
 		shutdown <- errors.Join(server.Shutdown(shutdownCtx), runtime.Shutdown(shutdownCtx))
 	}()
 
 	listenErr := server.ListenAndServe()
 	if !errors.Is(listenErr, http.ErrServerClosed) {
-		return errors.Join(listenErr, runtime.Shutdown(context.WithoutCancel(ctx)))
+		return errors.Join(listenErr, runtime.Shutdown(context.WithoutCancel(ctx))) //glippy:ignore-line context/no-background -- example shutdown after its run context is canceled, bounded where it waits
 	}
 	return <-shutdown
 }

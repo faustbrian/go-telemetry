@@ -207,7 +207,7 @@ func (handler *serverHandler) ServeHTTP(writer http.ResponseWriter, request *htt
 		handler.responseSize.Record(ctx, captured.Written, metric.WithAttributes(resultAttributes...))
 		span.End()
 		if panicValue != nil {
-			panic(panicValue)
+			panic(panicValue) //glippy:ignore-line lifecycle/no-process-control -- re-raise the instrumented handler's own panic after ending its span, so the caller sees the original failure
 		}
 	}()
 
@@ -252,7 +252,7 @@ func NewTransport(base http.RoundTripper, config ClientConfig) (*Transport, erro
 	}
 	switch base.(type) {
 	case nil:
-		base = http.DefaultTransport
+		base = http.DefaultTransport //glippy:ignore-line http/no-default-client -- a nil base transport means the default one, matching net/http
 	}
 	tracerProvider, meterProvider, propagator := providers(
 		config.TracerProvider,
