@@ -13,12 +13,10 @@ metric values, and privacy assertions.
 
 ```sh
 GOWORK=off go test ./... -count=1 -timeout=3m
-make check       # bounded public-verifier local route
-make check-full  # explicit original full qualification
+scripts/check.sh # the same checks CI runs
 ```
 
-Ordinary PR, main and scheduled shared CI use the bounded route. Normal Go
-tests execute saved fuzz seeds; active exploration requires one selected target,
+Normal Go tests execute saved fuzz seeds; active exploration requires one selected target,
 for example:
 
 ```sh
@@ -26,10 +24,8 @@ GOWORK=off go test ./propagation -run '^$' -fuzz '^FuzzPropagationHeaders$' -fuz
 ```
 
 Keep `make race`, `make fuzz` and `make benchmark` for a named material risk or
-explicit full/release boundary. Full fuzz preserves four 10,000-iteration
-targets; `make check-full` retains their 20-minute per-target limits and all
-configured examples and interoperability operations. The ordinary manifest
-declares no service or test-tag requirement. Live PostgreSQL integration still
+explicit release boundary. CI builds the examples and runs each native fuzz
+target for 10,000 iterations. No service or test tag is required. Live PostgreSQL integration still
 needs `TELEMETRY_TEST_POSTGRES_DSN`; a skipped test is not database proof.
 
 ## OTLP failures
@@ -40,7 +36,7 @@ responses, custom paths, compression, and authentication metadata. It validates
 protobuf requests for both traces and metrics.
 
 Run the focused owned suite with
-`make -f verification/package.mk integration`. It does not start or certify a
+`go test -run 'CollectorInteroperability|ExporterFailureModes' ./otlp`. It does not start or certify a
 production Collector. Use a deployment-owned fixture for Collector-facing
 rollout claims.
 

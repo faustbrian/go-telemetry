@@ -4,7 +4,7 @@
 
 1. Read [`AGENTS.md`](AGENTS.md) and the affected package's docs.
 2. Run focused standalone Go tests for the affected package.
-3. Identify owned dependencies and reverse dependants in `modules.json`.
+3. Identify direct consumers of any changed public contract.
 4. Preserve unrelated work and generated/corpus provenance.
 
 ## Changes
@@ -35,94 +35,50 @@ that hide a failing package.
 
 ## Verification
 
+`scripts/check.sh` runs the same checks as CI: `go vet`, `go test -race`, the
+glippy lint configured in `.glippy.toml`, govulncheck and gosec. Tool versions
+are pinned in `tools/go.mod`, so the Go toolchain is the only prerequisite.
+Run one step with `scripts/check.sh test` (or `vet`, `lint`, `vuln`, `gosec`).
+`API_BASE=<commit> scripts/check.sh api` fails on incompatible API changes
+since that commit; CI runs it against the pull request's base.
+
 Use Go 1.27.4 for verification; the public module minimum remains Go 1.27.0.
-Standalone tests require neither sibling repositories nor building the verifier
-release from source:
+OTLP protocol tests use local HTTP/gRPC servers, not a deployed Collector.
+PostgreSQL driver integration tests skip unless `TELEMETRY_TEST_POSTGRES_DSN`
+points to a disposable fixture; ordinary tests do not certify that live
+database boundary.
 
-```bash
-GOWORK=off go test ./... -count=1 -timeout=3m
-```
-
-`make check` and `make ci` use the checksum-qualified public CLI and bounded
-`--local --all` verification: deterministic tests, saved fuzz seeds and the
-named local risk check, without active fuzz exploration. Committed-range CI
-adds `--base-sha` to select active smoke; the explicit single-target command
-below also explores. No goal ledger is a contributor prerequisite.
-The manifest declares no services or test tags. OTLP protocol tests use local
-HTTP/gRPC servers, not a deployed Collector. PostgreSQL driver integration
-tests skip unless `TELEMETRY_TEST_POSTGRES_DSN` points to a disposable fixture;
-ordinary tests do not certify that live database boundary.
-
-The selected lifecycle race runs once within two minutes. Concurrent shutdown
-callers must share the actual terminal exporter failure instead of replacing
-that result with a pre-canceled caller's context error:
-
-```bash
-GOWORK=off go test -race . -run '^TestPreCanceledConcurrentShutdownSharesStartedResult$' -count=1 -timeout=2m
-```
-
-Normal Go tests execute saved fuzz seeds, not active exploration. For a changed
-hostile-input boundary, select one target for two seconds; optional local
-mutation stays in one affected package:
+CI also builds the examples and runs a short fuzz smoke for each native fuzz
+target. For a changed hostile-input boundary, select one target for two
+seconds:
 
 ```bash
 GOWORK=off go test ./propagation -run '^$' -fuzz '^FuzzPropagationHeaders$' -fuzztime=2s -timeout=2m
-golib mutation --module . --package ./propagation
 ```
 
-Agent-run Go commands must use and remove a task-owned disposable `GOCACHE`.
-Shared PR, main and scheduled CI are bounded. Explicit `make check-full` and
-the `release_dry_run` input retain full qualification, including the configured
-example build, OTLP interoperability/failure suite and Go examples (each with
-20-minute limits), full race/API/security checks, and all four native fuzz
-targets at 10,000 iterations with 20-minute timeouts. Existing `make race`,
-`make fuzz` and `make benchmark` remain explicit full or named-risk commands;
-benchmark measurement retains its 100ms budget. Use
-`make -f verification/package.mk compatibility` for the explicit minimum
+`make race`, `make fuzz` and `make benchmark` remain explicit named-risk
+commands; benchmark measurement retains its 100ms budget. Use
+`./scripts/test-otel-version.sh v1.46.0` for the explicit minimum
 OpenTelemetry profile check, and actual deployment/fixture tests when changing
-external behavior.
+external behavior. See [docs/testing.md](docs/testing.md) and
+[docs/release.md](docs/release.md) for focused lifecycle checks and deliberate
+release qualification.
 
-`make specification-check` is offline; `make specification-check-online` and
-full qualification retain online authority. See [docs/testing.md](docs/testing.md)
-and [docs/release.md](docs/release.md) for focused lifecycle checks and deliberate
-release qualification. Report unavailable or failed selected commands without
-claiming the bounded route establishes release readiness or deployed behavior.
+glippy accepts the existing findings recorded in `.glippy-baseline.json`; new
+findings fail. Fix a finding, or suppress it inline with
+`//glippy:ignore <rule> <reason>`. Regenerate the baseline after fixing
+findings with:
 
-## Selected Weekly Assurance
+```bash
+GOWORK=off go tool -modfile=tools/go.mod glippy lint --config=.glippy.toml --generate-baseline=.glippy-baseline.json ./...
+```
 
-The owner-level [selected-assurance caller](.github/workflows/assurance.yml) is
-configured for main only, on Thursdays at 04:19 UTC. It selects one of the
-4 current declared root-module fuzz targets using the shared UTC-week
-rotation, with 30 seconds of active exploration.
-The selected risks are resource construction after validation, configuration
-validation, bounded trace-context propagation and bounded untrusted baggage.
-Targets run in `.` and `./propagation`; they do not certify exporter shutdown,
-live Collector/PostgreSQL interoperability or deployed resource behavior.
-Keep the lifecycle race, OTLP suites and applicable disposable live fixtures.
-
-Base-free ordinary checks execute deterministic seeds, not active exploration;
-committed-range CI selects affected active smoke. Manual assurance requires an
-exact anchored selector from the root fuzz operation in `.golib.yaml`, for
-example `^FuzzPropagationHeaders$`. Empty, unknown and malformed selections refuse.
-The shared job bounds setup and execution to ten minutes, its native session
-to five minutes, active workers and CPU to two, owned memory to 2 GiB, native
-output to 1 MiB and private-cache lifetime. Failure, cancellation, exhausted
-budgets and cleanup refusal remain attributable failures. This lane does not
-run mutation or replace Required, original full fuzz budgets, explicit
-`make check-full`, nested/service contracts or relevant release qualification.
+Secret scanning runs gitleaks with `.gitleaks.toml`. Reviewed false positives
+go in `.gitleaksignore` as exact finding fingerprints.
 
 ## Adding A Module
 
 Follow [repository structure policy](AGENTS.md#repository-structure). New modules
-require an explicit purpose, ownership boundary, dependency review, package
-catalog entry, full quality gates, documentation, changelog, license, security
-policy, compatibility plan, and release dry-run.
-
-## Source Documentation
-
-Install the checksum-pinned public verifier declared in `.golib.yaml`.
-`make source-docs-check` validates objective Go comment, marker, link and
-generated-producer structure; `make check`, `make check-full` and `make ci`
-require it before their existing checks. Shared CI runs the same strict
-contract and includes its result in Required. This is structural enforcement,
-not a substitute for source-truth review or behavioral verification.
+require an explicit purpose, ownership boundary, dependency review, full
+quality gates, documentation, changelog, license, security policy and
+compatibility plan.

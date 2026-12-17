@@ -186,18 +186,13 @@ architecture, compatibility, upgrade, contribution, and security material.
 Observable OTLP, W3C propagation, baggage, and semantic-convention choices are
 recorded in the [specification decision register](docs/specification-decisions.md).
 
-Shared construction, ownership, lifecycle, and composition expectations are in
-the versioned [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-and its [Observability family](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection).
-
 Runnable commands are in [`examples/service`](examples/service) and
 [`examples/worker`](examples/worker).
 
 ## Development
 
 Use `GOWORK=off go test ./... -count=1 -timeout=3m` for standalone tests.
-`make check` and `make ci` use bounded public verification; `make check-full`
-retains explicit full assurance. In-process OTLP tests do not certify a deployed
+Run `scripts/check.sh` for the same checks CI runs. In-process OTLP tests do not certify a deployed
 Collector, and live PostgreSQL tests require their separate fixture. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for lifecycle races, focused active fuzzing,
 and release boundaries. Coverage follows changed behavior and material risk,
