@@ -8,10 +8,8 @@ the affected version, configuration, reproduction, expected trust boundary,
 and whether secrets or untrusted identifiers were exported.
 
 Maintainers assess severity, coordinate a fix and publish a GitHub security
-advisory for confirmed vulnerabilities. Targets begin when sufficient private
-evidence exists to reproduce or confidently bound the report. Maintainers
-communicate evidence gaps and target changes; private reporter data and
-credentials do not enter public artifacts.
+advisory for confirmed vulnerabilities. Private reporter data and credentials
+do not enter public artifacts.
 
 ## Supported versions
 
