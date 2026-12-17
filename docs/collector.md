@@ -63,6 +63,6 @@ paths are configured. Endpoint strings do not include a scheme when
 
 The in-process interoperability suite covers both transports, signals,
 compression, headers, retries, timeouts, and malformed responses. Run
-`make -f verification/package.mk integration` after changing any
+`go test -run 'CollectorInteroperability|ExporterFailureModes' ./otlp` after changing any
 Collector-facing setting. This owned in-process suite does not replace an
 actual deployment fixture for restart or backend rollout claims.

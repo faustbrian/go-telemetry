@@ -7,13 +7,9 @@ leaks. Use GitHub private vulnerability reporting for this repository. Include
 the affected version, configuration, reproduction, expected trust boundary,
 and whether secrets or untrusted identifiers were exported.
 
-Maintainers follow the immutable ecosystem
-[vulnerability management policy](https://github.com/faustbrian/go-library-tools/blob/5ad0adb193a46306b4500b8b59cee9ec110fdee3/docs/ecosystem/security/vulnerability-management.md)
-for severity, acknowledgement and remediation targets, private evidence,
-embargo, advisories and coordinated affected-module releases. Targets begin
-when sufficient private evidence exists to reproduce or confidently bound
-the report. Maintainers communicate evidence gaps and target changes; private
-reporter data and credentials do not enter public artifacts.
+Maintainers assess severity, coordinate a fix and publish a GitHub security
+advisory for confirmed vulnerabilities. Private reporter data and credentials
+do not enter public artifacts.
 
 ## Supported versions
 
